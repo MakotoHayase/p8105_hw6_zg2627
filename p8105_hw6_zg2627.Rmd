@@ -186,7 +186,57 @@ weather_clean =
 
 The Central Park weather dataset initially contains `r scales::comma(nrow(weather_df))` observations. After excluding observations with missing values in `tmax`, `tmin`, or `prcp`, `r scales::comma(nrow(weather_clean))` complete observations remain for the bootstrap analysis.
 
+```{r}
+# Set a random seed for reproducibility
+set.seed(8105)
 
+# Generate 5000 bootstrap samples
+bootstrap_samples =
+  weather_clean |>
+  modelr::bootstrap(n = 5000)
+```
+
+```{r}
+# Fit a linear regression model to each bootstrap sample
+bootstrap_results =
+  bootstrap_samples |>
+  mutate(
+    fit = map(
+      strap,
+      \(sample) lm(tmax ~ tmin + prcp, data = as_tibble(sample))
+    ),
+    glance = map(fit, broom::glance),
+    tidy = map(fit, broom::tidy)
+  )
+```
+
+```{r}
+# Extract R-squared estimates
+bootstrap_r_squared =
+  bootstrap_results |>
+  select(.id, glance) |>
+  unnest(glance) |>
+  select(.id, r.squared)
+
+# Extract regression coefficients and calculate their ratio
+bootstrap_ratio =
+  bootstrap_results |>
+  select(.id, tidy) |>
+  unnest(tidy) |>
+  filter(term %in% c("tmin", "prcp")) |>
+  select(.id, term, estimate) |>
+  pivot_wider(
+    names_from = term,
+    values_from = estimate
+  ) |>
+  mutate(beta_ratio = tmin / prcp) |>
+  select(.id, beta_ratio)
+
+# Combine the two bootstrap statistics
+bootstrap_estimates =
+  bootstrap_r_squared |>
+  left_join(bootstrap_ratio, by = ".id")
+```
 
 
 
