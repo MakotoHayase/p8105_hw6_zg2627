@@ -21,5 +21,85 @@ homicide_raw =
 ```
 
 ```{r}
-
+# Clean homicide data for logistic regression
+homicide_df =
+  homicide_raw |>
+  mutate(
+    city_state = str_c(city, state, sep = ", "),
+    resolved = if_else(disposition == "Closed by arrest", 1, 0),
+    victim_age = as.numeric(na_if(victim_age, "Unknown"))
+  ) |>
+  filter(
+    !city_state %in% c(
+      "Dallas, TX", "Phoenix, AZ",
+      "Kansas City, MO", "Tulsa, AL"
+    ),
+    victim_race %in% c("White", "Black"),
+    victim_sex %in% c("Female", "Male"),
+    !is.na(victim_age)
+  ) |>
+  mutate(
+    victim_sex = factor(victim_sex, levels = c("Female", "Male")),
+    victim_race = factor(victim_race, levels = c("White", "Black"))
+  )
 ```
+
+```{r,include=FALSE}
+# Check dimensions and variable types
+dim(homicide_df)
+glimpse(homicide_df)
+
+# Check the number of cities
+n_distinct(homicide_df$city_state)
+
+# Check outcome and categorical variables
+table(homicide_df$resolved)
+table(homicide_df$victim_sex)
+table(homicide_df$victim_race)
+
+# Check age distribution and missing values
+summary(homicide_df$victim_age)
+
+# Check excluded cities
+intersect(
+  unique(homicide_df$city_state),
+  c("Dallas, TX", "Phoenix, AZ", "Kansas City, MO", "Tulsa, AL")
+)
+```
+
+```{r}
+# Fit a logistic regression model for Baltimore
+baltimore_fit =
+  homicide_df |>
+  filter(city_state == "Baltimore, MD") |>
+  glm(
+    resolved ~ victim_age + victim_sex + victim_race,
+    data = _,
+    family = binomial(link = "logit")
+  )
+
+# Extract the adjusted odds ratio and confidence interval
+baltimore_or =
+  baltimore_fit |>
+  broom::tidy(
+    conf.int = TRUE,
+    conf.level = 0.95,
+    exponentiate = TRUE
+  ) |>
+  filter(term == "victim_sexMale") |>
+  select(estimate, conf.low, conf.high)
+
+# Display the adjusted odds ratio and confidence interval
+baltimore_or |>
+  knitr::kable(
+    digits = 3,
+    col.names = c("Adjusted OR", "95% CI Lower", "95% CI Upper"),
+    caption = "Adjusted odds ratio for male versus female victims in Baltimore"
+  )
+```
+
+After adjusting for victim age and race, the odds of homicide resolution for male victims in Baltimore were approximately `r round((1 - baltimore_or$estimate) * 100, 1)`% lower than those for female victims (adjusted OR = `r round(baltimore_or$estimate, 3)`, 95% CI: `r round(baltimore_or$conf.low, 3)`–`r round(baltimore_or$conf.high, 3)`). Since the confidence interval excludes 1, this association is statistically significant.
+
+
+
+
