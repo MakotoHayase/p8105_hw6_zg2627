@@ -1,0 +1,12 @@
+---
+title: "p8105_hw6_zg2627"
+author: "Zimu Guan"
+date: "2026-12-01"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
