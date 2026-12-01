@@ -10,6 +10,7 @@ knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(broom)
 library(p8105.datasets)
+library(patchwork)
 ```
 
 
@@ -237,6 +238,51 @@ bootstrap_estimates =
   bootstrap_r_squared |>
   left_join(bootstrap_ratio, by = ".id")
 ```
+
+```{r bootstrap_distributions, fig.width=10, fig.height=4.5}
+# Plot the bootstrap distribution of R-squared
+r_squared_plot =
+  bootstrap_estimates |>
+  ggplot(aes(x = r.squared)) +
+  geom_histogram(
+    bins = 40,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Bootstrap Distribution of R-squared",
+    x = expression(hat(r)^2),
+    y = "Frequency"
+  ) +
+  theme_minimal(base_size = 12)
+
+# Plot the bootstrap distribution of the coefficient ratio
+beta_ratio_plot =
+  bootstrap_estimates |>
+  ggplot(aes(x = beta_ratio)) +
+  geom_histogram(
+    bins = 40,
+    fill = "steelblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Bootstrap Distribution of Coefficient Ratio",
+    x = expression(hat(beta)[1] / hat(beta)[2]),
+    y = "Frequency"
+  ) +
+  theme_minimal(base_size = 12)
+
+# Combine the two distribution plots
+r_squared_plot + beta_ratio_plot
+```
+
+
+The bootstrap distribution of $\hat{r}^2$ is approximately bell-shaped and slightly left-skewed, with a mean of `r round(mean(bootstrap_estimates$r.squared), 4)` and a narrow spread, suggesting that the model's explanatory power is relatively stable across bootstrap samples.
+
+In contrast, the distribution of $\hat{\beta}_1/\hat{\beta}_2$ is negatively skewed with a long left tail. Its mean and median are `r round(mean(bootstrap_estimates$beta_ratio), 2)` and `r round(median(bootstrap_estimates$beta_ratio), 2)`, respectively. All bootstrap estimates of the coefficient ratio are negative.
+
+
+
 
 
 
