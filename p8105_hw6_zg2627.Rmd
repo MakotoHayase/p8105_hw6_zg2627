@@ -132,3 +132,37 @@ city_or_df =
   arrange(estimate)
 ```
 
+
+```{r city_or_plot, fig.width=9, fig.height=12}
+# Plot city-specific adjusted odds ratios and confidence intervals
+city_or_df |>
+  mutate(city_state = fct_reorder(city_state, estimate)) |>
+  ggplot(aes(x = estimate, y = city_state)) +
+  geom_vline(
+    xintercept = 1,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
+  geom_errorbar(
+    aes(xmin = conf.low, xmax = conf.high),
+    orientation = "y",
+    width = 0.2,
+    color = "steelblue"
+  ) +
+  geom_point(size = 2, color = "steelblue") +
+  labs(
+    title = "Adjusted Odds Ratios for Homicide Resolution by City",
+    subtitle = "Male versus female victims, adjusted for age and race",
+    x = "Adjusted Odds Ratio (95% CI)",
+    y = "City"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    plot.title = element_text(face = "bold")
+  )
+```
+
+The estimated adjusted odds ratios vary across cities, ranging from `r round(min(city_or_df$estimate), 3)` in `r city_or_df$city_state[which.min(city_or_df$estimate)]` to `r round(max(city_or_df$estimate), 3)` in `r city_or_df$city_state[which.max(city_or_df$estimate)]`. Among the `r nrow(city_or_df)` cities, `r sum(city_or_df$estimate < 1)` have estimated odds ratios below 1, suggesting that homicides involving male victims generally have lower odds of resolution after adjusting for victim age and race. In `r sum(city_or_df$conf.high < 1)` cities, the 95% confidence intervals lie entirely below 1, while no city has a confidence interval entirely above 1. The varying widths of the confidence intervals also indicate differences in estimation precision across cities.
+
