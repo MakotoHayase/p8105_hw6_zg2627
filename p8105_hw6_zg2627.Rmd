@@ -101,5 +101,34 @@ baltimore_or |>
 After adjusting for victim age and race, the odds of homicide resolution for male victims in Baltimore were approximately `r round((1 - baltimore_or$estimate) * 100, 1)`% lower than those for female victims (adjusted OR = `r round(baltimore_or$estimate, 3)`, 95% CI: `r round(baltimore_or$conf.low, 3)`–`r round(baltimore_or$conf.high, 3)`). Since the confidence interval excludes 1, this association is statistically significant.
 
 
-
+```{r}
+# Fit logistic regression models for all cities
+city_or_df =
+  homicide_df |>
+  nest(data = -city_state) |>
+  mutate(
+    fit = map(
+      data,
+      \(df) glm(
+        resolved ~ victim_age + victim_sex + victim_race,
+        data = df,
+        family = binomial(link = "logit")
+      )
+    ),
+    results = map(
+      fit,
+      \(model) broom::tidy(
+        model,
+        conf.int = TRUE,
+        conf.level = 0.95,
+        exponentiate = TRUE
+      )
+    )
+  ) |>
+  select(city_state, results) |>
+  unnest(results) |>
+  filter(term == "victim_sexMale") |>
+  select(city_state, estimate, conf.low, conf.high) |>
+  arrange(estimate)
+```
 
