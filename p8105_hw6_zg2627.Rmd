@@ -7,6 +7,19 @@ output: html_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(broom)
 ```
 
 
+## Problem 1
+
+```{r}
+# Import homicide data
+homicide_raw =
+  read_csv("data/homicide-data.csv")
+```
+
+```{r}
+
+```
