@@ -508,6 +508,20 @@ intervals lie entirely below 1, while no city has a confidence interval
 entirely above 1. The varying widths of the confidence intervals also
 indicate differences in estimation precision across cities.</p>
 </div>
+<div id="problem-2" class="section level2">
+<h2>Problem 2</h2>
+<pre class="r"><code># Load Central Park weather data
+data(&quot;weather_df&quot;)</code></pre>
+<pre class="r"><code># Retain complete observations for regression analysis
+weather_clean =
+  weather_df |&gt;
+  select(tmax, tmin, prcp) |&gt;
+  drop_na()</code></pre>
+<p>The Central Park weather dataset initially contains 2,190
+observations. After excluding observations with missing values in
+<code>tmax</code>, <code>tmin</code>, or <code>prcp</code>, 2,171
+complete observations remain for the bootstrap analysis.</p>
+</div>
 
 
 

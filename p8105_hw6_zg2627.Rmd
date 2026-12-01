@@ -9,6 +9,7 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 library(broom)
+library(p8105.datasets)
 ```
 
 
@@ -165,4 +166,27 @@ city_or_df |>
 ```
 
 The estimated adjusted odds ratios vary across cities, ranging from `r round(min(city_or_df$estimate), 3)` in `r city_or_df$city_state[which.min(city_or_df$estimate)]` to `r round(max(city_or_df$estimate), 3)` in `r city_or_df$city_state[which.max(city_or_df$estimate)]`. Among the `r nrow(city_or_df)` cities, `r sum(city_or_df$estimate < 1)` have estimated odds ratios below 1, suggesting that homicides involving male victims generally have lower odds of resolution after adjusting for victim age and race. In `r sum(city_or_df$conf.high < 1)` cities, the 95% confidence intervals lie entirely below 1, while no city has a confidence interval entirely above 1. The varying widths of the confidence intervals also indicate differences in estimation precision across cities.
+
+
+
+## Problem 2
+
+```{r}
+# Load Central Park weather data
+data("weather_df")
+```
+
+```{r}
+# Retain complete observations for regression analysis
+weather_clean =
+  weather_df |>
+  select(tmax, tmin, prcp) |>
+  drop_na()
+```
+
+The Central Park weather dataset initially contains `r scales::comma(nrow(weather_df))` observations. After excluding observations with missing values in `tmax`, `tmin`, or `prcp`, `r scales::comma(nrow(weather_clean))` complete observations remain for the bootstrap analysis.
+
+
+
+
 
