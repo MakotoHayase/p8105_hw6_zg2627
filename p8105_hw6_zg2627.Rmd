@@ -458,6 +458,46 @@ Backward selection based on AIC was applied to the initial candidate model. The 
 The final model includes `r length(attr(terms(birthweight_fit), "term.labels"))` predictors and has an adjusted R-squared of `r round(summary(birthweight_fit)$adj.r.squared, 4)`. No exact linear dependencies were detected, and all `r scales::comma(nobs(birthweight_fit))` observations were retained.
 
 
+```{r}
+# Calculate fitted values and residuals for the selected model
+birthweight_residuals =
+  birthweight_df |>
+  modelr::add_predictions(birthweight_fit) |>
+  modelr::add_residuals(birthweight_fit)
+```
+
+```{r birthweight_residual_plot, fig.width=8, fig.height=5}
+# Plot residuals against fitted birthweight values
+birthweight_residuals |>
+  ggplot(aes(x = pred, y = resid)) +
+  geom_point(
+    alpha = 0.3,
+    size = 1.2,
+    color = "steelblue"
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray40"
+  ) +
+  geom_smooth(
+    method = "loess",
+    formula = y ~ x,
+    se = FALSE,
+    color = "firebrick"
+  ) +
+  labs(
+    title = "Residuals vs. Fitted Values",
+    subtitle = "Selected birthweight regression model",
+    x = "Fitted birthweight (grams)",
+    y = "Residuals (grams)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+The residuals are generally centered around zero across the main range of fitted values. However, the smooth curve shows a pronounced nonlinear pattern at lower fitted values, suggesting that the model tends to underestimate birthweight in this region. The plot also suggests some non-constant variance and contains several large residuals. A few negative fitted values further highlight the limitations of the linear model for observations at the lower end of the birthweight distribution.
+
+
 
 
 
