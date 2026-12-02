@@ -2,7 +2,7 @@
 title: "p8105_hw6_zg2627"
 author: "Zimu Guan"
 date: "2026-12-01"
-output: html_document
+output: github_document
 ---
 
 ```{r setup, include=FALSE}
