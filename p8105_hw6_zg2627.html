@@ -708,6 +708,126 @@ race, and malformation status were converted to factors with descriptive
 labels. The variables <code>pnumlbw</code> and <code>pnumsga</code> were
 removed because they contained no variation. The cleaned dataset retains
 all 4,342 observations and 18 variables.</p>
+<pre class="r"><code># Examine correlations among candidate predictors
+candidate_cor =
+  birthweight_df |&gt;
+  select(
+    bhead, blength, gaweeks,
+    mheight, ppwt, momage,
+    wtgain, smoken, fincome
+  ) |&gt;
+  cor()
+
+# Examine potentially redundant maternal measurements
+maternal_cor =
+  birthweight_df |&gt;
+  select(delwt, ppwt, wtgain, ppbmi, mheight) |&gt;
+  cor()
+
+# Check for an exact linear relationship
+weight_identity =
+  birthweight_df |&gt;
+  summarise(
+    proportion_equal = mean(delwt == ppwt + wtgain)
+  ) |&gt;
+  pull(proportion_equal)
+
+# Inspect correlation matrices
+round(candidate_cor, 3)
+round(maternal_cor, 3)
+weight_identity</code></pre>
+<p>An initial set of predictors was selected based on their potential
+associations with birthweight. Pairwise correlations were examined to
+identify redundant predictors. Among the candidate numeric predictors,
+the largest absolute pairwise correlation was 0.63.</p>
+<p>Delivery weight was excluded because it equals pre-pregnancy weight
+plus gestational weight gain in 100% of observations. Pre-pregnancy BMI
+was also excluded because it is derived from pre-pregnancy weight and
+maternal height. Variables with sparse categories, limited variation, or
+potentially invalid values were not included in the candidate model.</p>
+<pre class="r"><code># Fit the initial candidate model
+birthweight_full_fit =
+  lm(
+    bwt ~ bhead + blength + babysex + gaweeks +
+      mheight + ppwt + momage + wtgain +
+      smoken + fincome + mrace,
+    data = birthweight_df
+  )</code></pre>
+<pre class="r"><code># Perform backward variable selection using AIC
+birthweight_fit =
+  step(
+    birthweight_full_fit,
+    direction = &quot;backward&quot;,
+    k = 2,
+    trace = 1
+  )</code></pre>
+<pre class="r"><code># Compare model fit before and after variable selection
+model_selection_summary =
+  bind_rows(
+    broom::glance(birthweight_full_fit) |&gt;
+      mutate(model = &quot;Initial model&quot;),
+    broom::glance(birthweight_fit) |&gt;
+      mutate(model = &quot;Selected model&quot;)
+  ) |&gt;
+  select(model, AIC, r.squared, adj.r.squared, sigma)
+
+# Display the model comparison
+model_selection_summary |&gt;
+  knitr::kable(
+    digits = 4,
+    col.names = c(
+      &quot;Model&quot;, &quot;AIC&quot;, &quot;R-squared&quot;,
+      &quot;Adjusted R-squared&quot;, &quot;Residual SE&quot;
+    ),
+    caption = &quot;Model comparison before and after backward selection&quot;
+  )</code></pre>
+<table>
+<caption>Model comparison before and after backward selection</caption>
+<thead>
+<tr class="header">
+<th align="left">Model</th>
+<th align="right">AIC</th>
+<th align="right">R-squared</th>
+<th align="right">Adjusted R-squared</th>
+<th align="right">Residual SE</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Initial model</td>
+<td align="right">61034.82</td>
+<td align="right">0.7178</td>
+<td align="right">0.7169</td>
+<td align="right">272.5015</td>
+</tr>
+<tr class="even">
+<td align="left">Selected model</td>
+<td align="right">61033.15</td>
+<td align="right">0.7177</td>
+<td align="right">0.7169</td>
+<td align="right">272.4804</td>
+</tr>
+</tbody>
+</table>
+<pre class="r"><code># Identify predictors removed during backward selection
+removed_predictors =
+  setdiff(
+    attr(terms(birthweight_full_fit), &quot;term.labels&quot;),
+    attr(terms(birthweight_fit), &quot;term.labels&quot;)
+  )
+
+# Inspect the selected model
+formula(birthweight_fit)
+alias(birthweight_fit)
+nobs(birthweight_fit)</code></pre>
+<p>Backward selection based on AIC was applied to the initial candidate
+model. The selection process removed momage, reducing the AIC by 1.67
+while maintaining nearly identical adjusted R-squared and residual
+standard error. The selected model was retained for its slightly greater
+parsimony and comparable fit.</p>
+<p>The final model includes 10 predictors and has an adjusted R-squared
+of 0.7169. No exact linear dependencies were detected, and all 4,342
+observations were retained.</p>
 </div>
 
 

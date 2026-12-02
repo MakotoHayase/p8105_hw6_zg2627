@@ -357,6 +357,105 @@ birthweight_df =
 The birthweight dataset contains `r scales::comma(nrow(birthweight_raw))` observations and initially has `r ncol(birthweight_raw)` variables, with no explicit missing values. Baby's sex, parental race, and malformation status were converted to factors with descriptive labels. The variables `pnumlbw` and `pnumsga` were removed because they contained no variation. The cleaned dataset retains all `r scales::comma(nrow(birthweight_df))` observations and `r ncol(birthweight_df)` variables.
 
 
+```{r model_exploration, results="hide"}
+# Examine correlations among candidate predictors
+candidate_cor =
+  birthweight_df |>
+  select(
+    bhead, blength, gaweeks,
+    mheight, ppwt, momage,
+    wtgain, smoken, fincome
+  ) |>
+  cor()
+
+# Examine potentially redundant maternal measurements
+maternal_cor =
+  birthweight_df |>
+  select(delwt, ppwt, wtgain, ppbmi, mheight) |>
+  cor()
+
+# Check for an exact linear relationship
+weight_identity =
+  birthweight_df |>
+  summarise(
+    proportion_equal = mean(delwt == ppwt + wtgain)
+  ) |>
+  pull(proportion_equal)
+
+# Inspect correlation matrices
+round(candidate_cor, 3)
+round(maternal_cor, 3)
+weight_identity
+```
+
+An initial set of predictors was selected based on their potential associations with birthweight. Pairwise correlations were examined to identify redundant predictors. Among the candidate numeric predictors, the largest absolute pairwise correlation was `r round(max(abs(candidate_cor[upper.tri(candidate_cor)])), 3)`.
+
+Delivery weight was excluded because it equals pre-pregnancy weight plus gestational weight gain in `r round(weight_identity * 100, 1)`% of observations. Pre-pregnancy BMI was also excluded because it is derived from pre-pregnancy weight and maternal height. Variables with sparse categories, limited variation, or potentially invalid values were not included in the candidate model.
+
+```{r}
+# Fit the initial candidate model
+birthweight_full_fit =
+  lm(
+    bwt ~ bhead + blength + babysex + gaweeks +
+      mheight + ppwt + momage + wtgain +
+      smoken + fincome + mrace,
+    data = birthweight_df
+  )
+```
+
+
+```{r model_selection, results="hide"}
+# Perform backward variable selection using AIC
+birthweight_fit =
+  step(
+    birthweight_full_fit,
+    direction = "backward",
+    k = 2,
+    trace = 1
+  )
+```
+
+```{r}
+# Compare model fit before and after variable selection
+model_selection_summary =
+  bind_rows(
+    broom::glance(birthweight_full_fit) |>
+      mutate(model = "Initial model"),
+    broom::glance(birthweight_fit) |>
+      mutate(model = "Selected model")
+  ) |>
+  select(model, AIC, r.squared, adj.r.squared, sigma)
+
+# Display the model comparison
+model_selection_summary |>
+  knitr::kable(
+    digits = 4,
+    col.names = c(
+      "Model", "AIC", "R-squared",
+      "Adjusted R-squared", "Residual SE"
+    ),
+    caption = "Model comparison before and after backward selection"
+  )
+```
+
+
+```{r selected_model_check, results="hide"}
+# Identify predictors removed during backward selection
+removed_predictors =
+  setdiff(
+    attr(terms(birthweight_full_fit), "term.labels"),
+    attr(terms(birthweight_fit), "term.labels")
+  )
+
+# Inspect the selected model
+formula(birthweight_fit)
+alias(birthweight_fit)
+nobs(birthweight_fit)
+```
+
+Backward selection based on AIC was applied to the initial candidate model. The selection process removed `r paste(removed_predictors, collapse = ", ")`, reducing the AIC by `r round(AIC(birthweight_full_fit) - AIC(birthweight_fit), 2)` while maintaining nearly identical adjusted R-squared and residual standard error. The selected model was retained for its slightly greater parsimony and comparable fit.
+
+The final model includes `r length(attr(terms(birthweight_fit), "term.labels"))` predictors and has an adjusted R-squared of `r round(summary(birthweight_fit)$adj.r.squared, 4)`. No exact linear dependencies were detected, and all `r scales::comma(nobs(birthweight_fit))` observations were retained.
 
 
 
