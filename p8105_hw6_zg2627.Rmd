@@ -281,6 +281,49 @@ The bootstrap distribution of $\hat{r}^2$ is approximately bell-shaped and sligh
 
 In contrast, the distribution of $\hat{\beta}_1/\hat{\beta}_2$ is negatively skewed with a long left tail. Its mean and median are `r round(mean(bootstrap_estimates$beta_ratio), 2)` and `r round(median(bootstrap_estimates$beta_ratio), 2)`, respectively. All bootstrap estimates of the coefficient ratio are negative.
 
+```{r}
+# Calculate 95% percentile bootstrap confidence intervals
+bootstrap_ci =
+  bootstrap_estimates |>
+  pivot_longer(
+    cols = c(r.squared, beta_ratio),
+    names_to = "statistic",
+    values_to = "estimate"
+  ) |>
+  group_by(statistic) |>
+  summarise(
+    conf.low = quantile(estimate, 0.025),
+    conf.high = quantile(estimate, 0.975),
+    .groups = "drop"
+  )
+
+# Display the bootstrap confidence intervals
+bootstrap_ci |>
+  mutate(
+    statistic = recode(
+      statistic,
+      "r.squared" = "R-squared",
+      "beta_ratio" = "Coefficient ratio"
+    )
+  ) |>
+  knitr::kable(
+    digits = 4,
+    col.names = c("Statistic", "95% CI Lower", "95% CI Upper"),
+    caption = "95% percentile bootstrap confidence intervals"
+  )
+```
+
+
+The 95% percentile bootstrap confidence interval for $\hat{r}^2$ ranges from `r round(100 * bootstrap_ci$conf.low[bootstrap_ci$statistic == "r.squared"], 2)`% to `r round(100 * bootstrap_ci$conf.high[bootstrap_ci$statistic == "r.squared"], 2)`%, indicating that the model consistently explains a high proportion of the variation in maximum temperature. The confidence interval for $\hat{\beta}_1/\hat{\beta}_2$ lies entirely below zero, suggesting that the regression coefficients for minimum temperature and precipitation have opposite signs.
+
+
+
+
+
+
+
+
+
 
 
 

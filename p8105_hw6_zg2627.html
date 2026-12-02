@@ -607,6 +607,62 @@ across bootstrap samples.</p>
 skewed with a long left tail. Its mean and median are -183.86 and
 -177.54, respectively. All bootstrap estimates of the coefficient ratio
 are negative.</p>
+<pre class="r"><code># Calculate 95% percentile bootstrap confidence intervals
+bootstrap_ci =
+  bootstrap_estimates |&gt;
+  pivot_longer(
+    cols = c(r.squared, beta_ratio),
+    names_to = &quot;statistic&quot;,
+    values_to = &quot;estimate&quot;
+  ) |&gt;
+  group_by(statistic) |&gt;
+  summarise(
+    conf.low = quantile(estimate, 0.025),
+    conf.high = quantile(estimate, 0.975),
+    .groups = &quot;drop&quot;
+  )
+
+# Display the bootstrap confidence intervals
+bootstrap_ci |&gt;
+  mutate(
+    statistic = recode(
+      statistic,
+      &quot;r.squared&quot; = &quot;R-squared&quot;,
+      &quot;beta_ratio&quot; = &quot;Coefficient ratio&quot;
+    )
+  ) |&gt;
+  knitr::kable(
+    digits = 4,
+    col.names = c(&quot;Statistic&quot;, &quot;95% CI Lower&quot;, &quot;95% CI Upper&quot;),
+    caption = &quot;95% percentile bootstrap confidence intervals&quot;
+  )</code></pre>
+<table>
+<caption>95% percentile bootstrap confidence intervals</caption>
+<thead>
+<tr class="header">
+<th align="left">Statistic</th>
+<th align="right">95% CI Lower</th>
+<th align="right">95% CI Upper</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Coefficient ratio</td>
+<td align="right">-277.0381</td>
+<td align="right">-125.1670</td>
+</tr>
+<tr class="even">
+<td align="left">R-squared</td>
+<td align="right">0.9341</td>
+<td align="right">0.9467</td>
+</tr>
+</tbody>
+</table>
+<p>The 95% percentile bootstrap confidence interval for <span class="math inline">\(\hat{r}^2\)</span> ranges from 93.41% to 94.67%,
+indicating that the model consistently explains a high proportion of the
+variation in maximum temperature. The confidence interval for <span class="math inline">\(\hat{\beta}_1/\hat{\beta}_2\)</span> lies entirely
+below zero, suggesting that the regression coefficients for minimum
+temperature and precipitation have opposite signs.</p>
 </div>
 
 
