@@ -22,6 +22,15 @@ homicide_raw =
   read_csv("data/homicide-data.csv")
 ```
 
+```{r homicide_raw_check, include=FALSE}
+# Inspect original variable types and coding
+glimpse(homicide_raw)
+unique(homicide_raw$disposition)
+unique(homicide_raw$victim_race)
+unique(homicide_raw$victim_sex)
+unique(homicide_raw$victim_age)
+```
+
 ```{r}
 # Clean homicide data for logistic regression
 homicide_df =
@@ -46,7 +55,7 @@ homicide_df =
   )
 ```
 
-```{r,include=FALSE}
+```{r homicide_clean_check, include=FALSE}
 # Check dimensions and variable types
 dim(homicide_df)
 glimpse(homicide_df)
@@ -68,6 +77,8 @@ intersect(
   c("Dallas, TX", "Phoenix, AZ", "Kansas City, MO", "Tulsa, AL")
 )
 ```
+
+The homicide data were cleaned by combining city and state into a single variable and defining homicides closed by arrest as resolved. The specified cities were excluded, and the analysis was restricted to White and Black victims with known age and sex. The cleaned dataset contains `r scales::comma(nrow(homicide_df))` homicide records across `r n_distinct(homicide_df$city_state)` cities.
 
 ```{r}
 # Fit a logistic regression model for Baltimore
@@ -134,6 +145,30 @@ city_or_df =
   arrange(estimate)
 ```
 
+```{r city_model_check, include=FALSE}
+# Check city-specific regression estimates
+dim(city_or_df)
+summary(city_or_df$estimate)
+
+# Verify that all cities have valid estimates
+stopifnot(
+  nrow(city_or_df) == n_distinct(homicide_df$city_state),
+  n_distinct(city_or_df$city_state) == nrow(city_or_df),
+  all(is.finite(city_or_df$estimate)),
+  all(is.finite(city_or_df$conf.low)),
+  all(is.finite(city_or_df$conf.high))
+)
+
+# Verify consistency with the individual Baltimore model
+baltimore_check =
+  city_or_df |>
+  filter(city_state == "Baltimore, MD") |>
+  select(estimate, conf.low, conf.high)
+
+stopifnot(
+  isTRUE(all.equal(baltimore_check, baltimore_or))
+)
+```
 
 ```{r city_or_plot, fig.width=9, fig.height=12}
 # Plot city-specific adjusted odds ratios and confidence intervals
@@ -177,6 +212,20 @@ The estimated adjusted odds ratios vary across cities, ranging from `r round(min
 data("weather_df")
 ```
 
+```{r weather_data_check, include=FALSE}
+# Inspect weather data and missing values
+glimpse(weather_df)
+
+weather_df |>
+  select(tmax, tmin, prcp) |>
+  summary()
+
+weather_df |>
+  select(tmax, tmin, prcp) |>
+  is.na() |>
+  colSums()
+```
+
 ```{r}
 # Retain complete observations for regression analysis
 weather_clean =
@@ -195,6 +244,20 @@ set.seed(8105)
 bootstrap_samples =
   weather_clean |>
   modelr::bootstrap(n = 5000)
+```
+
+```{r bootstrap_sample_check, include=FALSE}
+# Verify the number and size of bootstrap samples
+bootstrap_sample_sizes =
+  bootstrap_samples$strap |>
+  map_int(\(x) nrow(as_tibble(x)))
+
+summary(bootstrap_sample_sizes)
+
+stopifnot(
+  nrow(bootstrap_samples) == 5000,
+  all(bootstrap_sample_sizes == nrow(weather_clean))
+)
 ```
 
 ```{r}
@@ -237,6 +300,27 @@ bootstrap_ratio =
 bootstrap_estimates =
   bootstrap_r_squared |>
   left_join(bootstrap_ratio, by = ".id")
+```
+
+```{r bootstrap_estimate_check, include=FALSE}
+# Inspect the distributions of bootstrap estimates
+summary(bootstrap_estimates$r.squared)
+summary(bootstrap_estimates$beta_ratio)
+
+# Verify that all bootstrap estimates are valid
+stopifnot(
+  nrow(bootstrap_estimates) == 5000,
+  all(is.finite(bootstrap_estimates$r.squared)),
+  all(is.finite(bootstrap_estimates$beta_ratio))
+)
+
+# Inspect the denominator of the coefficient ratio
+bootstrap_results |>
+  select(.id, tidy) |>
+  unnest(tidy) |>
+  filter(term == "prcp") |>
+  pull(estimate) |>
+  summary()
 ```
 
 ```{r bootstrap_distributions, fig.width=10, fig.height=4.5}
@@ -325,6 +409,23 @@ birthweight_raw =
   read_csv("data/birthweight.csv")
 ```
 
+```{r birthweight_raw_check, include=FALSE}
+# Inspect variable types and categorical coding
+glimpse(birthweight_raw)
+unique(birthweight_raw$babysex)
+unique(birthweight_raw$frace)
+unique(birthweight_raw$mrace)
+unique(birthweight_raw$malform)
+
+# Check missing values and variable distributions
+colSums(is.na(birthweight_raw))
+summary(birthweight_raw)
+
+# Identify variables with no variation
+birthweight_raw |>
+  summarise(across(everything(), n_distinct))
+```
+
 ```{r}
 # Clean birthweight data for regression analysis
 birthweight_df =
@@ -354,10 +455,24 @@ birthweight_df =
   select(-pnumlbw, -pnumsga)
 ```
 
+```{r birthweight_clean_check, include=FALSE}
+# Inspect categorical variable distributions
+table(birthweight_df$babysex)
+table(birthweight_df$frace)
+table(birthweight_df$mrace)
+table(birthweight_df$malform)
+
+# Verify that cleaning preserves complete observations
+stopifnot(
+  nrow(birthweight_df) == nrow(birthweight_raw),
+  !anyNA(birthweight_df)
+)
+```
+
 The birthweight dataset contains `r scales::comma(nrow(birthweight_raw))` observations and initially has `r ncol(birthweight_raw)` variables, with no explicit missing values. Baby's sex, parental race, and malformation status were converted to factors with descriptive labels. The variables `pnumlbw` and `pnumsga` were removed because they contained no variation. The cleaned dataset retains all `r scales::comma(nrow(birthweight_df))` observations and `r ncol(birthweight_df)` variables.
 
 
-```{r model_exploration, results="hide"}
+```{r model_exploration, include=FALSE}
 # Examine correlations among candidate predictors
 candidate_cor =
   birthweight_df |>
@@ -404,7 +519,7 @@ birthweight_full_fit =
 ```
 
 
-```{r model_selection, results="hide"}
+```{r model_selection, include=FALSE}
 # Perform backward variable selection using AIC
 birthweight_fit =
   step(
@@ -439,7 +554,7 @@ model_selection_summary |>
 ```
 
 
-```{r selected_model_check, results="hide"}
+```{r selected_model_check, include=FALSE}
 # Identify predictors removed during backward selection
 removed_predictors =
   setdiff(
@@ -498,6 +613,177 @@ birthweight_residuals |>
 The residuals are generally centered around zero across the main range of fitted values. However, the smooth curve shows a pronounced nonlinear pattern at lower fitted values, suggesting that the model tends to underestimate birthweight in this region. The plot also suggests some non-constant variance and contains several large residuals. A few negative fitted values further highlight the limitations of the linear model for observations at the lower end of the birthweight distribution.
 
 
+### Model 2: Main effects model
+
+```{r}
+# Fit the main-effects comparison model
+main_effects_fit =
+  lm(
+    bwt ~ blength + gaweeks,
+    data = birthweight_df
+  )
+```
+
+
+### Model 3: Interaction model
+
+```{r}
+# Fit the comparison model with all interaction terms
+interaction_fit =
+  lm(
+    bwt ~ bhead * blength * babysex,
+    data = birthweight_df
+  )
+```
+
+
+### Model Comparison
+
+```{r comparison_model_check, include=FALSE}
+# Inspect the fit of all three models
+comparison_fit_summary =
+  bind_rows(
+    broom::glance(birthweight_fit) |>
+      mutate(model = "Proposed model"),
+    broom::glance(main_effects_fit) |>
+      mutate(model = "Main effects model"),
+    broom::glance(interaction_fit) |>
+      mutate(model = "Interaction model")
+  ) |>
+  select(model, r.squared, adj.r.squared, AIC, sigma, nobs)
+
+# Check the interaction terms
+attr(terms(interaction_fit), "term.labels")
+
+# Check for exact linear dependencies
+alias(main_effects_fit)
+alias(interaction_fit)
+```
+
+```{r}
+# Set a random seed for reproducibility
+set.seed(8105)
+
+# Generate 100 Monte Carlo cross-validation splits
+cv_df =
+  birthweight_df |>
+  modelr::crossv_mc(n = 100, test = 0.2) |>
+  mutate(
+    train = map(train, as_tibble),
+    test = map(test, as_tibble)
+  )
+```
+
+```{r cv_split_check, include=FALSE}
+# Verify training and testing sample sizes
+train_sizes = map_int(cv_df$train, nrow)
+test_sizes = map_int(cv_df$test, nrow)
+
+summary(train_sizes)
+summary(test_sizes)
+
+stopifnot(
+  nrow(cv_df) == 100,
+  all(train_sizes + test_sizes == nrow(birthweight_df))
+)
+```
+
+```{r}
+# Fit all three models within each training set
+cv_results =
+  cv_df |>
+  mutate(
+    proposed_mod = map(
+      train,
+      \(df) {
+        full_fit = lm(
+          formula(birthweight_full_fit),
+          data = df
+        )
+        step(
+          full_fit,
+          direction = "backward",
+          k = 2,
+          trace = 0
+        )
+      }
+    ),
+    main_effects_mod = map(
+      train,
+      \(df) lm(bwt ~ blength + gaweeks, data = df)
+    ),
+    interaction_mod = map(
+      train,
+      \(df) lm(bwt ~ bhead * blength * babysex, data = df)
+    )
+  )
+```
+
+```{r}
+# Calculate test-set RMSE for each model
+cv_rmse =
+  cv_results |>
+  mutate(
+    rmse_proposed = map2_dbl(
+      proposed_mod, test, modelr::rmse
+    ),
+    rmse_main_effects = map2_dbl(
+      main_effects_mod, test, modelr::rmse
+    ),
+    rmse_interaction = map2_dbl(
+      interaction_mod, test, modelr::rmse
+    )
+  ) |>
+  select(.id, starts_with("rmse_"))
+```
+
+
+```{r cv_diagnostics, include=FALSE}
+# Check the dimensions and distributions of prediction errors
+dim(cv_rmse)
+summary(cv_rmse |> select(-.id))
+
+# Check for missing and non-finite values
+colSums(is.na(cv_rmse))
+
+cv_rmse |>
+  select(-.id) |>
+  summarise(
+    across(everything(), \(x) sum(!is.finite(x)))
+  )
+
+# Examine model selection stability across training sets
+cv_selection_summary =
+  cv_results |>
+  transmute(
+    .id,
+    n_predictors = map_int(
+      proposed_mod,
+      \(x) length(attr(terms(x), "term.labels"))
+    )
+  ) |>
+  count(n_predictors, name = "n_splits") |>
+  mutate(proportion = n_splits / sum(n_splits))
+```
+
+```{r}
+# Summarize the number of predictors selected across training sets
+cv_selection_summary |>
+  mutate(proportion = scales::percent(proportion, accuracy = 1)) |>
+  knitr::kable(
+    col.names = c(
+      "Number of Predictors",
+      "Number of Splits",
+      "Percentage"
+    ),
+    caption = "Predictor counts after backward AIC selection"
+  )
+```
+
+
+Monte Carlo cross-validation was performed using `r nrow(cv_df)` random 80/20 training-test splits, with identical splits used for all three models. Backward AIC selection was repeated within each training set to prevent information leakage from the full-data AIC selection.
+
+The number of selected predictors ranged from `r min(cv_selection_summary$n_predictors)` to `r max(cv_selection_summary$n_predictors)`, with `r cv_selection_summary$n_predictors[which.max(cv_selection_summary$n_splits)]` predictors retained in the majority of training sets. This variation highlights the sensitivity of model selection to different training samples.
 
 
 
