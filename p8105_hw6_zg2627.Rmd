@@ -786,6 +786,68 @@ Monte Carlo cross-validation was performed using `r nrow(cv_df)` random 80/20 tr
 The number of selected predictors ranged from `r min(cv_selection_summary$n_predictors)` to `r max(cv_selection_summary$n_predictors)`, with `r cv_selection_summary$n_predictors[which.max(cv_selection_summary$n_splits)]` predictors retained in the majority of training sets. This variation highlights the sensitivity of model selection to different training samples.
 
 
+```{r cv_rmse_plot, fig.width=8, fig.height=5}
+# Reshape cross-validation results into long format
+cv_rmse_long =
+  cv_rmse |>
+  pivot_longer(
+    cols = starts_with("rmse_"),
+    names_to = "model",
+    values_to = "rmse"
+  ) |>
+  mutate(
+    model = recode(
+      model,
+      "rmse_proposed" = "Proposed model",
+      "rmse_main_effects" = "Main effects model",
+      "rmse_interaction" = "Interaction model"
+    ),
+    model = fct_reorder(model, rmse, .fun = median)
+  )
+
+# Compare cross-validated prediction errors
+cv_rmse_long |>
+  ggplot(aes(x = model, y = rmse, fill = model)) +
+  geom_violin(alpha = 0.6, trim = TRUE) +
+  geom_boxplot(width = 0.15, fill = "white") +
+  labs(
+    title = "Cross-Validated Prediction Errors by Model",
+    subtitle = "100 Monte Carlo cross-validation splits",
+    x = "Regression model",
+    y = "Test-set RMSE (grams)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none")
+```
+
+```{r}
+# Summarize cross-validated prediction errors
+cv_rmse_summary =
+  cv_rmse_long |>
+  group_by(model) |>
+  summarise(
+    mean_rmse = mean(rmse),
+    median_rmse = median(rmse),
+    sd_rmse = sd(rmse),
+    .groups = "drop"
+  ) |>
+  arrange(mean_rmse)
+
+# Display prediction error summaries
+cv_rmse_summary |>
+  knitr::kable(
+    digits = 2,
+    col.names = c(
+      "Model", "Mean RMSE", "Median RMSE", "SD of RMSE"
+    ),
+    caption = "Summary of cross-validated prediction errors (grams)"
+  )
+```
+
+
+The proposed model achieves the lowest mean cross-validated RMSE of `r round(cv_rmse_summary$mean_rmse[cv_rmse_summary$model == "Proposed model"], 2)` grams, followed by the interaction model (`r round(cv_rmse_summary$mean_rmse[cv_rmse_summary$model == "Interaction model"], 2)` grams) and the main effects model (`r round(cv_rmse_summary$mean_rmse[cv_rmse_summary$model == "Main effects model"], 2)` grams).
+
+The proposed model also has the smallest standard deviation of RMSE, indicating greater stability across random training-test splits. Despite the limitations identified in the residual plot, the proposed modeling procedure demonstrates the best predictive performance among the three approaches evaluated.
 
 
 
