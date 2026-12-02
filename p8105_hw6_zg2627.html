@@ -664,6 +664,51 @@ variation in maximum temperature. The confidence interval for <span class="math 
 below zero, suggesting that the regression coefficients for minimum
 temperature and precipitation have opposite signs.</p>
 </div>
+<div id="problem-3" class="section level2">
+<h2>Problem 3</h2>
+<pre class="r"><code># Import birthweight data
+birthweight_raw =
+  read_csv(&quot;data/birthweight.csv&quot;)</code></pre>
+<pre><code>## Rows: 4342 Columns: 20
+## ── Column specification ────────────────────────────────────────────────────────
+## Delimiter: &quot;,&quot;
+## dbl (20): babysex, bhead, blength, bwt, delwt, fincome, frace, gaweeks, malf...
+## 
+## ℹ Use `spec()` to retrieve the full column specification for this data.
+## ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.</code></pre>
+<pre class="r"><code># Clean birthweight data for regression analysis
+birthweight_df =
+  birthweight_raw |&gt;
+  mutate(
+    babysex = factor(
+      babysex,
+      levels = c(1, 2),
+      labels = c(&quot;Male&quot;, &quot;Female&quot;)
+    ),
+    frace = factor(
+      frace,
+      levels = c(1, 2, 3, 4, 8),
+      labels = c(&quot;White&quot;, &quot;Black&quot;, &quot;Asian&quot;, &quot;Puerto Rican&quot;, &quot;Other&quot;)
+    ),
+    mrace = factor(
+      mrace,
+      levels = c(1, 2, 3, 4),
+      labels = c(&quot;White&quot;, &quot;Black&quot;, &quot;Asian&quot;, &quot;Puerto Rican&quot;)
+    ),
+    malform = factor(
+      malform,
+      levels = c(0, 1),
+      labels = c(&quot;Absent&quot;, &quot;Present&quot;)
+    )
+  ) |&gt;
+  select(-pnumlbw, -pnumsga)</code></pre>
+<p>The birthweight dataset contains 4,342 observations and initially has
+20 variables, with no explicit missing values. Baby’s sex, parental
+race, and malformation status were converted to factors with descriptive
+labels. The variables <code>pnumlbw</code> and <code>pnumsga</code> were
+removed because they contained no variation. The cleaned dataset retains
+all 4,342 observations and 18 variables.</p>
+</div>
 
 
 

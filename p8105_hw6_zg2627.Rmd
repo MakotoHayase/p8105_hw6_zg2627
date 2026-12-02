@@ -317,9 +317,44 @@ bootstrap_ci |>
 The 95% percentile bootstrap confidence interval for $\hat{r}^2$ ranges from `r round(100 * bootstrap_ci$conf.low[bootstrap_ci$statistic == "r.squared"], 2)`% to `r round(100 * bootstrap_ci$conf.high[bootstrap_ci$statistic == "r.squared"], 2)`%, indicating that the model consistently explains a high proportion of the variation in maximum temperature. The confidence interval for $\hat{\beta}_1/\hat{\beta}_2$ lies entirely below zero, suggesting that the regression coefficients for minimum temperature and precipitation have opposite signs.
 
 
+## Problem 3
 
+```{r}
+# Import birthweight data
+birthweight_raw =
+  read_csv("data/birthweight.csv")
+```
 
+```{r}
+# Clean birthweight data for regression analysis
+birthweight_df =
+  birthweight_raw |>
+  mutate(
+    babysex = factor(
+      babysex,
+      levels = c(1, 2),
+      labels = c("Male", "Female")
+    ),
+    frace = factor(
+      frace,
+      levels = c(1, 2, 3, 4, 8),
+      labels = c("White", "Black", "Asian", "Puerto Rican", "Other")
+    ),
+    mrace = factor(
+      mrace,
+      levels = c(1, 2, 3, 4),
+      labels = c("White", "Black", "Asian", "Puerto Rican")
+    ),
+    malform = factor(
+      malform,
+      levels = c(0, 1),
+      labels = c("Absent", "Present")
+    )
+  ) |>
+  select(-pnumlbw, -pnumsga)
+```
 
+The birthweight dataset contains `r scales::comma(nrow(birthweight_raw))` observations and initially has `r ncol(birthweight_raw)` variables, with no explicit missing values. Baby's sex, parental race, and malformation status were converted to factors with descriptive labels. The variables `pnumlbw` and `pnumsga` were removed because they contained no variation. The cleaned dataset retains all `r scales::comma(nrow(birthweight_df))` observations and `r ncol(birthweight_df)` variables.
 
 
 
